@@ -27,10 +27,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Abhängigkeiten installieren
-        run: npm ci
+        run: npm install
 
       - name: Spiel bauen
         run: npm run build
