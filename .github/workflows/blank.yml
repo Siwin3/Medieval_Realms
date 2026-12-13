@@ -23,6 +23,31 @@ jobs:
       - name: Repository herunterladen
         uses: actions/checkout@v4
 
+      - name: ZIP-Datei entpacken
+        run: |
+          mkdir -p extracted
+          ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" | head -n 1)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "FEHLER: Keine ZIP-Datei im Hauptverzeichnis gefunden!"
+            exit 1
+          fi
+
+          unzip -q "$ZIP_FILE" -d extracted
+
+      - name: Projektordner finden
+        run: |
+          PACKAGE_FILE=$(find extracted -name package.json -type f | head -n 1)
+
+          if [ -z "$PACKAGE_FILE" ]; then
+            echo "FEHLER: package.json wurde in der ZIP-Datei nicht gefunden!"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PACKAGE_FILE")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "Projektordner gefunden: $PROJECT_DIR"
+
       - name: Node.js installieren
         uses: actions/setup-node@v4
         with:
@@ -30,16 +55,16 @@ jobs:
 
       - name: Abhängigkeiten installieren
         run: npm install
+        working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Spiel bauen
         run: npm run build
-        env:
-          BASE_PATH: /${{ github.event.repository.name }}/
+        working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Build-Dateien hochladen
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./dist
+          path: ${{ env.PROJECT_DIR }}/dist
 
   deploy:
     environment:
